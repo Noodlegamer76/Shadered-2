@@ -7,6 +7,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.math.Axis;
 import com.noodlegamer76.shadered.client.assimp.AssimpMaterial;
 import com.noodlegamer76.shadered.client.assimp.AssimpModel;
+import com.noodlegamer76.shadered.client.renderer.complexpass.RenderStage;
 import com.noodlegamer76.shadered.client.util.TextureUtils;
 import com.noodlegamer76.shadered.event.RegisterShaders;
 import com.noodlegamer76.shadered.mixin.accessor.LightTextureAccessor;
@@ -29,24 +30,32 @@ public class AssimpRenderer {
     }
 
     private static final Matrix4f IDENTITY = new Matrix4f();
-    private final Map<AssimpMaterial, Map<ViewMatrix, Map<VertexBuffer, List<RenderEntry>>>> opaqueEntries = new HashMap<>();
-    private final Map<RenderEntry, ViewMatrix> transparentEntriesData = new HashMap<>();
-    private final List<RenderEntry> transparentEntries = new ArrayList<>();
+    private final Map<RenderStage, Map<AssimpMaterial, Map<ViewMatrix, Map<VertexBuffer, List<RenderEntry>>>>> opaqueEntries = new HashMap<>();
+    private final Map<RenderStage, Map<RenderEntry, ViewMatrix>> transparentEntriesData = new HashMap<>();
+    private final Map<RenderStage, List<RenderEntry>> transparentEntries = new HashMap<>();
     private final BoneMatrixSsbo boneMatrixSsbo = new BoneMatrixSsbo();
     private final MinecraftLightUvData minecraftLightUvData = new MinecraftLightUvData();
-    private final Set<RenderableModel> models = new HashSet<>();
+    private final Map<RenderStage, Set<RenderableModel>> models = new HashMap<>();
     private final Map<RenderableModel, Integer> modelOffsets = new LinkedHashMap<>();
 
     private AssimpRenderer() {}
 
     public void addModel(RenderableModel model) {
-        models.add(model);
+        addModel(model, RenderStage.AFTER_BLOCK_ENTITIES);
+    }
+
+    public void addModel(RenderableModel model, RenderStage stage) {
+        Set<RenderableModel> stageModels = this.models.computeIfAbsent(stage, k -> new HashSet<>());
+        stageModels.add(model);
 
         Vector3f cameraPos = Minecraft.getInstance()
                 .gameRenderer
                 .getMainCamera()
                 .getPosition()
                 .toVector3f();
+
+        var stageTransparentEntriesData = transparentEntriesData.computeIfAbsent(stage, k -> new HashMap<>());
+        var stageTransparentEntries = transparentEntries.computeIfAbsent(stage, k -> new ArrayList<>());
 
         for (AssimpModel part : model.getModel()) {
             for (AssimpModel.MeshInstanceTransform inst : part.instances) {
@@ -60,10 +69,11 @@ public class AssimpRenderer {
                     float distSq = pos.distanceSquared(cameraPos);
 
                     RenderEntry entry = new RenderEntry(part, model, distSq);
-                    transparentEntriesData.put(entry, viewMatrix);
-                    transparentEntries.add(entry);
+                    stageTransparentEntriesData.put(entry, viewMatrix);
+                    stageTransparentEntries.add(entry);
                 } else {
                     opaqueEntries
+                            .computeIfAbsent(stage, k -> new HashMap<>())
                             .computeIfAbsent(part.getMaterial(), k -> new HashMap<>())
                             .computeIfAbsent(viewMatrix, k -> new HashMap<>())
                             .computeIfAbsent(part.getVertexBuffer(), k -> new ArrayList<>())
@@ -73,7 +83,7 @@ public class AssimpRenderer {
         }
     }
 
-    public void render(float partialTick, int renderTick) {
+    public void render(float partialTick, int renderTick, RenderStage stage) {
         PoseStack modelViewMat = new PoseStack();
         Minecraft mc = Minecraft.getInstance();
         Camera camera = mc.gameRenderer.getMainCamera();
@@ -87,7 +97,7 @@ public class AssimpRenderer {
         modelOffsets.clear();
         int cursor = 0;
 
-        for (RenderableModel model : models) {
+        for (RenderableModel model : models.getOrDefault(stage, new HashSet<>())) {
             if (model.animator != null) {
                 float renderTime = (mc.level.getGameTime() + partialTick) / 20.0f;
                 model.animator.update(renderTime);
@@ -116,24 +126,24 @@ public class AssimpRenderer {
 
         RenderSystem.enableDepthTest();
         Matrix4f viewMat = new Matrix4f(modelViewMat.last().pose());
-        renderOpaque(new PoseStack(), modelViewMat, viewMat);
-        renderTransparent(new PoseStack(), modelViewMat, viewMat);
+        renderOpaque(stage, new PoseStack(), modelViewMat, viewMat);
+        renderTransparent(stage, new PoseStack(), modelViewMat, viewMat);
 
         VertexBuffer.unbind();
-        opaqueEntries.clear();
-        transparentEntries.clear();
-        transparentEntriesData.clear();
-        models.clear();
+        clearStageModels(stage);
+
         RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
         RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
-    private void renderOpaque(PoseStack poseStack, PoseStack modelViewMat, Matrix4f viewMat) {
-
+    private void renderOpaque(RenderStage stage, PoseStack poseStack, PoseStack modelViewMat, Matrix4f viewMat) {
         boneMatrixSsbo.bind(0);
         minecraftLightUvData.bind(1);
 
-        for (var matEntry : opaqueEntries.entrySet()) {
+        var stageOpaqueEntries = opaqueEntries.getOrDefault(stage, new HashMap<>());
+
+        for (var matEntry: stageOpaqueEntries.entrySet()) {
             matEntry.getKey().bind();
             for (var viewMatEntry: matEntry.getValue().entrySet()) {
                 modelViewMat.pushPose();
@@ -143,10 +153,10 @@ public class AssimpRenderer {
 
                 setViewMatrix(modelViewMat, viewMat, useViewMatrix);
 
-                for (var bufferEntry : viewMatEntry.getValue().entrySet()) {
+                for (var bufferEntry: viewMatEntry.getValue().entrySet()) {
                     VertexBuffer buffer = bufferEntry.getKey();
                     buffer.bind();
-                    for (RenderEntry entry : bufferEntry.getValue()) {
+                    for (RenderEntry entry: bufferEntry.getValue()) {
                         draw(poseStack, entry, buffer, modelViewMat);
                     }
                 }
@@ -156,20 +166,23 @@ public class AssimpRenderer {
         }
     }
 
-    private void renderTransparent(PoseStack poseStack, PoseStack modelViewMat, Matrix4f viewMat) {
-        transparentEntries.sort((a, b) -> Float.compare(b.distanceSq(), a.distanceSq()));
+    private void renderTransparent(RenderStage stage, PoseStack poseStack, PoseStack modelViewMat, Matrix4f viewMat) {
+        var stageTransparentEntries = transparentEntries.getOrDefault(stage, new ArrayList<>());
+        var stageTransparentEntriesData = transparentEntriesData.getOrDefault(stage, new HashMap<>());
+
+        stageTransparentEntries.sort((a, b) -> Float.compare(b.distanceSq(), a.distanceSq()));
 
         boneMatrixSsbo.bind(0);
         minecraftLightUvData.bind(1);
 
-        for (RenderEntry entry : transparentEntries) {
+        for (RenderEntry entry: stageTransparentEntries) {
             entry.model().getMaterial().bind();
             VertexBuffer buffer = entry.model().getVertexBuffer();
             buffer.bind();
 
             modelViewMat.pushPose();
 
-            ViewMatrix viewMatrix = transparentEntriesData.getOrDefault(entry, ViewMatrix.NORMAL);
+            ViewMatrix viewMatrix = stageTransparentEntriesData.getOrDefault(entry, ViewMatrix.NORMAL);
             boolean useViewMatrix = ViewMatrix.useViewMatrix(viewMatrix);
             setViewMatrix(modelViewMat, viewMat, useViewMatrix);
 
@@ -278,6 +291,13 @@ public class AssimpRenderer {
         if (renderDistanceUniform != null) {
             renderDistanceUniform.set(minecraftLightUvData.getPreviousRenderDistance());
         }
+    }
+
+    private void clearStageModels(RenderStage stage) {
+        opaqueEntries.getOrDefault(stage, new HashMap<>()).clear();
+        transparentEntries.getOrDefault(stage, new ArrayList<>()).clear();
+        transparentEntriesData.getOrDefault(stage, new HashMap<>()).clear();
+        models.getOrDefault(stage, new HashSet<>()).clear();
     }
 
     public MinecraftLightUvData getMinecraftLightUvData() {

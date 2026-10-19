@@ -9,6 +9,7 @@ import com.noodlegamer76.shadered.client.assimp.McModel;
 import com.noodlegamer76.shadered.client.assimp.load.AssimpModels;
 import com.noodlegamer76.shadered.client.renderer.assimp.AssimpRenderer;
 import com.noodlegamer76.shadered.client.renderer.assimp.RenderableModel;
+import com.noodlegamer76.shadered.client.renderer.complexpass.RenderStage;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -39,12 +40,10 @@ public class MaxwellItemRenderer extends BlockEntityWithoutLevelRenderer {
             renderableModel.add(assimpModel);
         }
 
-        boolean gui = displayContext == ItemDisplayContext.GUI;
-
         poseStack.pushPose();
-        poseStack.translate(0.5f, 0.5f, 0.5f);
 
         if (displayContext == ItemDisplayContext.GUI) {
+            poseStack.translate(0.5f, 0.5f, 0.5f);
             poseStack.scale(0.5f, 0.5f, 0.5f);
             RenderSystem.setShader(GameRenderer::getPositionTexShader);
             RenderSystem.setShaderTexture(0,
@@ -72,6 +71,7 @@ public class MaxwellItemRenderer extends BlockEntityWithoutLevelRenderer {
             RenderSystem.disableBlend();
         }
         else {
+            poseStack.translate(0.5f, 0.5f, 0.6f);
             poseStack.mulPose(Axis.YP.rotationDegrees(-90));
             poseStack.scale(0.025f, 0.025f, 0.025f);
 

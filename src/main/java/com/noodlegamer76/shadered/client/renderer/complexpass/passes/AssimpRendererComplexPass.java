@@ -15,6 +15,6 @@ public class AssimpRendererComplexPass implements RenderableComplexPass {
     @Override
     public void render(RenderStage stage, PoseStack poseStack, int renderTick, float partialTick) {
         AssimpRenderer renderer = AssimpRenderer.getInstance();
-        renderer.render(partialTick, renderTick);
+        renderer.render(partialTick, renderTick, stage);
     }
 }

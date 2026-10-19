@@ -176,5 +176,6 @@ public class AssimpLoader {
         ComplexPassRenderer renderer = ComplexPassRenderer.getInstance();
         AssimpRendererComplexPass assimpRendererComplexPass = new AssimpRendererComplexPass();
         renderer.add(RenderStage.AFTER_BLOCK_ENTITIES, assimpRendererComplexPass);
+        renderer.add(RenderStage.AFTER_LEVEL, assimpRendererComplexPass);
     }
 }
