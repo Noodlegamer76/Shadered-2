@@ -17,7 +17,10 @@ public class InitBlocks {
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(Registries.BLOCK, Shadered.MODID);
 
     public static final RegistryObject<Block> MAXWELL = BLOCKS.register("maxwell",
-            () -> new Maxwell(BlockBehaviour.Properties.copy(Blocks.STONE).mapColor(DyeColor.BLACK).noOcclusion()));
+            () -> new Maxwell(BlockBehaviour.Properties.copy(Blocks.STONE)
+                    .mapColor(DyeColor.BLACK)
+                    .noOcclusion()
+            ));
 
     public static final RegistryObject<Skyblock> SKYBLOCK = BLOCKS.register("skyblock",
             () -> new Skyblock(BlockBehaviour.Properties.of()
