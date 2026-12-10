@@ -2,7 +2,6 @@ package com.noodlegamer76.shadered.event;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.noodlegamer76.shadered.Shadered;
-import com.noodlegamer76.shadered.client.assimp.load.AssimpLoader;
 import com.noodlegamer76.shadered.client.renderer.skybox.SkyboxRenderer;
 import com.noodlegamer76.shadered.client.util.ModRenderTypes;
 import com.noodlegamer76.shadered.compat.ModCompatUtils;
@@ -24,7 +23,6 @@ public class ClientSetup {
     public static void setupClient(FMLClientSetupEvent event) {
         //TODO: make a proper loading system that works with resource reloads
         SkyboxRenderer.getInstance().setup();
-        event.enqueueWork(() -> RenderSystem.recordRenderCall(AssimpLoader::load));
 
         ItemBlockRenderTypes.setRenderLayer(InitBlocks.SKYBLOCK.get(), ModRenderTypes.SKYBLOCK);
         ItemBlockRenderTypes.setRenderLayer(InitBlocks.SKYBLOCK_STAIRS.get(), ModRenderTypes.SKYBLOCK);

@@ -18,7 +18,6 @@
   "client": [
     "LevelRendererMixin",
     "ModelBlockRendererMixin",
-    "RebuildTaskMixin",
     "RenderTypeMixin",
     "accessor.LightTextureAccessor"
   ],

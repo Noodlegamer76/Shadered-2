@@ -4,11 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
 import com.noodlegamer76.shadered.Shadered;
-import com.noodlegamer76.shadered.client.assimp.AssimpModel;
-import com.noodlegamer76.shadered.client.assimp.McModel;
-import com.noodlegamer76.shadered.client.assimp.load.AssimpModels;
-import com.noodlegamer76.shadered.client.renderer.assimp.AssimpRenderer;
-import com.noodlegamer76.shadered.client.renderer.assimp.RenderableModel;
 import com.noodlegamer76.shadered.client.renderer.complexpass.RenderStage;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -28,17 +23,7 @@ public class MaxwellItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, int packedOverlay) {
-        McModel model = AssimpModels.getModel(
-                ResourceLocation.fromNamespaceAndPath(Shadered.MODID, "models/complex/maxwell.glb")
-        );
 
-        if (model == null) return;
-
-        RenderableModel renderableModel = new RenderableModel(false);
-
-        for (AssimpModel assimpModel : model.getModels()) {
-            renderableModel.add(assimpModel);
-        }
 
         poseStack.pushPose();
 
@@ -71,13 +56,7 @@ public class MaxwellItemRenderer extends BlockEntityWithoutLevelRenderer {
             RenderSystem.disableBlend();
         }
         else {
-            poseStack.translate(0.5f, 0.5f, 0.6f);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-90));
-            poseStack.scale(0.025f, 0.025f, 0.025f);
-
-            renderableModel.modelMatrix = new Matrix4f(poseStack.last().pose());
-
-            AssimpRenderer.getInstance().addModel(renderableModel);
+            //Render held item here
         }
 
         poseStack.popPose();

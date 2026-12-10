@@ -77,7 +77,7 @@ public final class NativeLibraryLoader {
         }
     }
 
-    private static String getPlatformPath() {
+    public static String getPlatformPath() {
         String os = System.getProperty("os.name").toLowerCase();
         String arch = System.getProperty("os.arch").toLowerCase();
 
