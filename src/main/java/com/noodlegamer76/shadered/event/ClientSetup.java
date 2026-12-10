@@ -6,9 +6,7 @@ import com.noodlegamer76.shadered.client.assimp.load.AssimpLoader;
 import com.noodlegamer76.shadered.client.renderer.skybox.SkyboxRenderer;
 import com.noodlegamer76.shadered.client.util.ModRenderTypes;
 import com.noodlegamer76.shadered.compat.ModCompatUtils;
-import com.noodlegamer76.shadered.compat.create.CreateClientSetup;
 import com.noodlegamer76.shadered.world.block.InitBlocks;
-import com.simibubi.create.AllBlocks;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,10 +29,5 @@ public class ClientSetup {
         ItemBlockRenderTypes.setRenderLayer(InitBlocks.SKYBLOCK.get(), ModRenderTypes.SKYBLOCK);
         ItemBlockRenderTypes.setRenderLayer(InitBlocks.SKYBLOCK_STAIRS.get(), ModRenderTypes.SKYBLOCK);
         ItemBlockRenderTypes.setRenderLayer(InitBlocks.SKYBLOCK_SLAB.get(), ModRenderTypes.SKYBLOCK);
-
-        boolean isCreateLoaded = ModCompatUtils.isCreateLoaded();
-        if (isCreateLoaded) {
-            CreateClientSetup.setupClient(event);
-        }
     }
 }
