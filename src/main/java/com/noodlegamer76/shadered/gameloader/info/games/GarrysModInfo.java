@@ -18,14 +18,10 @@ public class GarrysModInfo extends SourceGameInfo {
     }
 
     @Override
-    public List<Path> VpkPaths() {
+    public List<Path> vpkPaths() {
         return List.of(
                 Path.of(getGamePath() + "/garrysmod/garrysmod_dir.vpk"),
-                Path.of(getGamePath() + "/garrysmod/garrysmod_000.vpk"),
-                Path.of(getGamePath() + "/garrysmod/garrysmod_001.vpk"),
-                Path.of(getGamePath() + "/garrysmod/garrysmod_002.vpk"),
-                Path.of(getGamePath() + "/garrysmod/fallbacks_dir.vpk"),
-                Path.of(getGamePath() + "/garrysmod/fallbacks_000.vpk")
+                Path.of(getGamePath() + "/garrysmod/fallbacks_dir.vpk")
         );
     }
 }

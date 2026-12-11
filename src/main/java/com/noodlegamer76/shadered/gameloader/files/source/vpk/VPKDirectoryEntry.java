@@ -10,4 +10,5 @@ package com.noodlegamer76.shadered.gameloader.files.source.vpk;
  */
 public record VPKDirectoryEntry(int crc, short preloadBytes, int archiveIndex, int entryOffset, int entryLength) {
     public static final short TERMINATOR = (short) 0xffff;
+    public static final short DIR = 0x7FFF;
 }

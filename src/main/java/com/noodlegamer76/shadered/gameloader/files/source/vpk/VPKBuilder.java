@@ -1,9 +1,16 @@
 package com.noodlegamer76.shadered.gameloader.files.source.vpk;
 
+import java.nio.file.Path;
+
 public class VPKBuilder {
     private int signature;
     private int version;
     private VPKDirectoryTree tree;
+    private Path path;
+
+    public void setPath(Path path) {
+        this.path = path;
+    }
 
     public VPKBuilder setSignature(int signature) {
         this.signature = signature;
@@ -23,6 +30,6 @@ public class VPKBuilder {
         if (tree.isEmpty()) {
             tree = new VPKDirectoryTree();
         }
-        return new VPK(signature, version, tree);
+        return new VPK(signature, version, tree, path);
     }
 }
